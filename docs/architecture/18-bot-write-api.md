@@ -39,14 +39,22 @@ Use the `www` host. The bare domain redirects, and clients do not follow redirec
 | `request.comment` | Internal comment on a request (`author_type` admin, not shown to the client) | `work.write` |
 | `task.create` | Internal task | `work.write` |
 | `task.update` | Change only the task fields that were sent | `work.write` |
+| `activity.create` | Append one outreach touch on an existing lead (channel, outcome, optional minutes, follow-up, referral ask). Does not create a lead. Sets milestone timestamps when this touch is earlier. | `outreach.write` |
+| `tally.add` | Add counts to the day and channel. A retry with the same idempotency key does not add them again. It never replaces the stored counts. | `outreach.write` |
 
-The `bot` actor has those three permissions and no others (`src/platform/auth/permissions.ts`). It cannot delete a lead (`growth.write` stays with the owner), archive a client, edit websites, send invoices, record payments, change settings or call the assistant tools. The `ai` actor still has no write permission.
+The `bot` actor has `leads.write`, `notes.write`, `work.write`, and `outreach.write`, and no others (`src/platform/auth/permissions.ts`). It cannot delete a lead (`growth.write` stays with the owner), archive a client, edit websites, send invoices, record payments, change settings, mark a lead Won, or call the assistant tools. The `ai` actor still has no write permission.
 
 `lead.update` is a partial edit on purpose. The read-only connector does not return emails, phones or notes, so sending a full lead form back would wipe them. Omit a field to leave it. `stage` uses the same names as the Growth screen except Won: `new_lead`, `in_discussion`, `proposal_sent`, `lost`.
 
 A bot cannot set `stage` to `won` and cannot send `clientId`, on `lead.update` or on `lead.create`. Won links or creates a client, and only the owner does that, in the app, after ticking that the contract is signed and the deposit is paid. When a bot learns those two facts, it writes them in a lead note (or tells Ops). The owner then marks the lead Won.
 
 `nextStep` (up to 200 characters), `nextStepOn` (a date), `lostReason` (`price`, `timing`, `competitor`, `unresponsive`, `not_fit`, `other`), `lastTouchAt` (a date and time), `kind` (`inbound` or `outbound`) and `campaign` (up to 80 characters) are optional. Omit one to leave it. These columns come from migration 0011. Until that migration is visible, setting one of them on a create or an update fails with a message to apply 0011, and the lead is not given a half-saved pipeline value.
+
+`lead.update` may also send `industry`, `outreachChannel`, `firstContactedAt`, `decisionMakerReached`, `interestLevel`, `proposalAmount` (stored as the existing deal value), `closedAmount`, `monthlyPlanCents`, `doNotContact`, and the funnel timestamps. A bot cannot send `wonAt`. Those columns come from migration 0012. Until that migration is visible, setting one of them fails with a message to apply 0012.
+
+`activity.create` takes `leadId` or `businessName` (an existing lead; if none matches, or more than one matches, the operation fails and no lead is created), `channel`, `outcome`, `summary` (at most 300 characters), and optionally `kind`, `occurredAt`, `durationMinutes`, `isFollowUp`, and `isReferralAsk`. The summary is not copied into the audit row.
+
+`tally.add` takes `day`, `channel`, and any of `attempts`, `responses`, `conversations`, `positives`, `followUps`, `referralAsks`, `posts`, `prospectsResearched`, and `minutes`. Each number is added to the row for that day and channel. Send at least one number above zero. Post channels are `facebook_post` and `instagram_post`. `block` stores the day's outreach minutes.
 
 Lost still needs `lostReason` when the lead does not already have one.
 

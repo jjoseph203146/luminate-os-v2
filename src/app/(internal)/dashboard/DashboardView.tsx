@@ -113,7 +113,8 @@ export function DashboardView({ dash }: { dash: OwnerDashboard }) {
       <PageTitle title="Dashboard" sub={`Weekly review · ${shortDay(dash.weekStart)}–${shortDay(dash.weekEnd)}`} />
       <div className="flex flex-col gap-5">
         <p className="m-0 text-[14px] leading-snug text-dim">
-          Won means the contract is signed and the deposit is paid. Won is not revenue, and neither is open deal value. Revenue on this page is money already paid.
+          Won means the contract is signed and the deposit is paid. Won is not revenue, and neither is open deal value. Revenue on this page is money already paid.{" "}
+          <Link href="/outreach" className="font-medium text-blue">Outreach stats</Link>
         </p>
 
         {!leads && <Notice>Leads are unavailable. The leads table or its columns could not be read, so pipeline figures are not shown as zero.</Notice>}

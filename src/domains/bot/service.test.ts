@@ -9,6 +9,8 @@ const mocks = vi.hoisted(() => ({
   addRequestComment: vi.fn(),
   createTask: vi.fn(),
   updateTask: vi.fn(),
+  createOutreachActivity: vi.fn(),
+  addOutreachTally: vi.fn(),
   probeStore: vi.fn(),
   readKey: vi.fn(),
   insertPending: vi.fn(),
@@ -19,6 +21,10 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/domains/growth/service", () => ({ createLead: mocks.createLead, patchLead: mocks.patchLead }));
 vi.mock("@/domains/clients/service", () => ({ createClientNote: mocks.createClientNote, updateClientNote: mocks.updateClientNote }));
+vi.mock("@/domains/outreach/service", () => ({
+  createOutreachActivity: mocks.createOutreachActivity,
+  addOutreachTally: mocks.addOutreachTally,
+}));
 vi.mock("@/domains/work/service", () => ({
   createRequest: mocks.createRequest,
   addRequestComment: mocks.addRequestComment,
@@ -60,6 +66,8 @@ beforeEach(() => {
   mocks.createRequest.mockResolvedValue({ id: REQUEST, displayId: "LUM-20", duplicate: false, coverageStored: true });
   mocks.addRequestComment.mockResolvedValue({ id: "33333333-3333-4333-8333-333333333333" });
   mocks.createTask.mockResolvedValue({ id: "44444444-4444-4444-8444-444444444444", duplicate: false });
+  mocks.createOutreachActivity.mockResolvedValue({ id: "55555555-5555-4555-8555-555555555555", leadId: LEAD });
+  mocks.addOutreachTally.mockResolvedValue({ id: "66666666-6666-4666-8666-666666666666" });
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -127,6 +135,34 @@ describe("applyBatch", () => {
     expect(mocks.createTask).toHaveBeenCalledWith(bot, expect.objectContaining({ title: "Call back", submissionKey: expect.stringMatching(/^[a-f0-9]{32}$/) }), {
       sourceReference: "bot:daily-crm:day1-task",
     });
+  });
+
+  it("logs a touch and a tally, and a replay does not write them again", async () => {
+    const activity = { leadId: LEAD, channel: "cold_call", outcome: "no_answer", summary: "No answer." };
+    const tally = { day: "2026-12-08", channel: "instagram_dm", attempts: 5 };
+    const { results } = await applyBatch(bot, {
+      operations: [op("2026-12-08:touch:1", "activity.create", activity), op("2026-12-08:tally:ig", "tally.add", tally)],
+    });
+    expect(results.map((row) => row.ok)).toEqual([true, true]);
+    expect(mocks.createOutreachActivity).toHaveBeenCalledWith(bot, activity, expect.any(Date));
+    expect(mocks.addOutreachTally).toHaveBeenCalledWith(bot, tally, expect.any(Date));
+    mocks.createOutreachActivity.mockClear();
+    mocks.addOutreachTally.mockClear();
+    mocks.readKey.mockImplementation(async (_db: unknown, _name: string, key: string) => ({
+      status: "completed",
+      payload_hash: payloadHash(key === "2026-12-08:touch:1" ? "activity.create" : "tally.add", key === "2026-12-08:touch:1" ? activity : tally),
+      result: { ok: true, id: "55555555-5555-4555-8555-555555555555" },
+      created_at: "2026-12-08T00:00:00.000Z",
+    }));
+    const replay = await applyBatch(bot, { operations: [op("2026-12-08:touch:1", "activity.create", activity)] });
+    expect(replay.results[0]).toMatchObject({ ok: true, replayed: true });
+    expect(mocks.createOutreachActivity).not.toHaveBeenCalled();
+    expect(mocks.addOutreachTally).not.toHaveBeenCalled();
+  });
+
+  it("does not let the read-only actor log outreach", async () => {
+    await expect(applyBatch(ai, { operations: [op("2026-12-08:touch:1", "activity.create", { summary: "Called." })] })).rejects.toBeInstanceOf(PermissionError);
+    expect(mocks.createOutreachActivity).not.toHaveBeenCalled();
   });
 
   it("rejects a batch that repeats an idempotency key", async () => {

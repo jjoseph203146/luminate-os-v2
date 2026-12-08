@@ -82,7 +82,7 @@ describe("collected", () => {
     });
     expect(o.collected).toEqual({ cents: 9950, monthShort: "Nov", range: "Nov 1–6" });
     expect(o.lastMonth).toEqual({ cents: 3500, monthName: "October" });
-    expect(o.goal).toMatchObject({ cents: 1_000_000, percent: 1 });
+    expect(o.goal).toMatchObject({ cents: 100_000, percent: 10 });
   });
   it("still shows collected when Stripe is unavailable, and nothing it would have to guess", () => {
     const o = build({ stripeState: "unavailable", payments: [{ amount: 10, paid_at: "2026-11-02T12:00:00Z" }], subscriptions: [sub()] });
@@ -104,7 +104,7 @@ describe("MRR (paid-only)", () => {
       ],
     });
     expect(o.mrr).toEqual({ cents: 14800, subscriptions: 2 });
-    expect(o.goal.mrrPercent).toBe(1);
+    expect(o.goal.mrrPercent).toBe(15);
   });
 });
 

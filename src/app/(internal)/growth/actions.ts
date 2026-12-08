@@ -7,12 +7,14 @@ import { formToObject } from "@/platform/action-errors";
 import { runAction } from "@/platform/actions";
 import { leadSavedMessage, stageMessage } from "@/domains/growth/rules";
 import * as growth from "@/domains/growth/service";
+import { setDoNotContact } from "@/domains/outreach/service";
 import type { ActionState } from "@/ui/action-state";
 
 // Server actions are public endpoints, so each one re-checks the owner first.
 
 function refresh() {
   revalidatePath("/growth");
+  revalidatePath("/outreach");
   revalidatePath("/");
 }
 
@@ -46,7 +48,12 @@ export async function setLeadStageAction(_prev: ActionState, formData: FormData)
   let message = "Stage changed.";
   const result = await runAction(
     async () => {
-      message = stageMessage(await growth.setLeadStage(actor, formToObject(formData)));
+      const raw = formToObject(formData);
+      if (typeof raw.customPlanDollars === "string" && raw.customPlanDollars.trim() && !raw.monthlyPlanCents) {
+        const dollars = Number(raw.customPlanDollars);
+        if (Number.isFinite(dollars)) raw.monthlyPlanCents = String(Math.round(dollars * 100));
+      }
+      message = stageMessage(await growth.setLeadStage(actor, raw));
     },
     () => message,
   );
@@ -64,6 +71,15 @@ export async function setLeadFollowUpAction(_prev: ActionState, formData: FormDa
     },
     () => message,
   );
+  if (result.status === "ok") refresh();
+  return result;
+}
+
+export async function setDoNotContactAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const actor = await requireOwner();
+  const result = await runAction(async () => {
+    await setDoNotContact(actor, formToObject(formData));
+  }, "Saved.");
   if (result.status === "ok") refresh();
   return result;
 }

@@ -3,8 +3,8 @@ import { addCalendarDays, toLocalDate } from "@/platform/calendar/business-days"
 import type { MoneyInvoice, MoneySubscription } from "@/platform/stripe/money-api";
 import type { AttentionItem, MoneyClient, MoneyOverview, StripeState, UpcomingPayment } from "./types";
 
-/** The owner's monthly revenue goal ($10K, from the Money page design). */
-export const MONTHLY_GOAL_CENTS = 1_000_000;
+/** The owner's monthly care-revenue goal ($1,000). Money and Outreach both read this. */
+export const MONTHLY_GOAL_CENTS = 100_000;
 /** Days 0–7 after the due date are the grace period; day 8 on is past due (06 §6, the late-payment ladder). */
 export const GRACE_DAYS = 7;
 /** How far ahead "Upcoming payments" looks. */

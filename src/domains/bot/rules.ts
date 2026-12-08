@@ -10,6 +10,8 @@ export const BOT_OPS = [
   "request.comment",
   "task.create",
   "task.update",
+  "activity.create",
+  "tally.add",
 ] as const;
 
 export type BotOp = (typeof BOT_OPS)[number];

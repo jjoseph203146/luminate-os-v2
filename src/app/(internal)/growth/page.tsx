@@ -14,7 +14,7 @@ import { ActionTile, EmptyNote, Group, ListRow, Pill, SectionHead, type KitTone 
 import { Panel } from "@/ui/Panel";
 import { Kv, KvCard, PanelLabel, TextCard } from "@/ui/records";
 import { PageTitle } from "@/ui/shell/PageTitle";
-import { createLeadAction, deleteLeadAction, setLeadFollowUpAction, setLeadStageAction, updateLeadAction } from "./actions";
+import { createLeadAction, deleteLeadAction, setDoNotContactAction, setLeadFollowUpAction, setLeadStageAction, updateLeadAction } from "./actions";
 
 export const metadata = { title: "Growth" };
 
@@ -166,6 +166,7 @@ export default async function GrowthPage({ searchParams }: { searchParams: Searc
             Add lead
           </Link>
           <Link href="/dashboard" className="text-[14px] font-medium text-blue">Weekly review</Link>
+          <Link href="/outreach" className="text-[14px] font-medium text-blue">Outreach stats</Link>
         </div>
 
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -251,6 +252,7 @@ export default async function GrowthPage({ searchParams }: { searchParams: Searc
               <ActionTile href={tel ? `tel:${tel}` : undefined} icon="call" label="Call" />
               <ActionTile href={selected.email ? `mailto:${selected.email}` : undefined} icon="mail" label="Email" />
             </div>
+            <Link href={`/outreach?log=1&lead=${selected.id}`} className={`${BTN_SMALL} inline-flex items-center justify-center`}>Log touch</Link>
           </div>
           <KvCard>
             <Kv label="Deal value">{selected.value === null ? "Not set" : money(selected.value)}</Kv>
@@ -308,8 +310,36 @@ export default async function GrowthPage({ searchParams }: { searchParams: Searc
               <Stack label="Existing client id (optional)">
                 <input name="clientId" defaultValue={selected.clientId ?? ""} placeholder="Leave blank to match or create" className={MONO_INPUT} />
               </Stack>
+              <Stack label="Closed amount, contracted">
+                <input name="closedAmount" inputMode="decimal" placeholder="750" aria-label="Closed amount" className={INPUT} />
+              </Stack>
+              <p className="m-0 text-[12px] leading-snug text-dim">Example presets: Launch $750, Growth $1,500, Custom $3,500, Personal $350. This is the contract, not revenue.</p>
+              <Stack label="Care plan">
+                <select name="monthlyPlanCents" defaultValue="" aria-label="Care plan" className={INPUT}>
+                  <option value="">No care plan</option>
+                  <option value="2500">$25 legacy</option>
+                  <option value="3500">$35</option>
+                  <option value="5000">$50</option>
+                  <option value="9900">$99</option>
+                </select>
+              </Stack>
+              <Stack label="Or a custom monthly amount, in dollars">
+                <input name="customPlanDollars" inputMode="decimal" placeholder="50" aria-label="Custom care plan dollars" className={INPUT} />
+              </Stack>
             </ActionForm>
           )}
+          <PanelLabel>Do not contact</PanelLabel>
+          <div className="flex flex-wrap gap-2">
+            <ActionForm action={setDoNotContactAction} submitLabel="Do not contact" className="contents" buttonClassName={BTN_SMALL}>
+              <input type="hidden" name="id" value={selected.id} />
+              <input type="hidden" name="doNotContact" value="yes" />
+            </ActionForm>
+            <ActionForm action={setDoNotContactAction} submitLabel="Allow follow-ups" className="contents" buttonClassName={BTN_SMALL}>
+              <input type="hidden" name="id" value={selected.id} />
+              <input type="hidden" name="doNotContact" value="no" />
+            </ActionForm>
+          </div>
+          <p className="m-0 text-[12px] leading-snug text-dim">Do-not-contact leads are left out of outreach follow-up reminders. Lost and Won are left out too.</p>
 
           <PanelLabel>Follow-up date</PanelLabel>
           <ActionForm key={`fu-${selected.id}-${selected.followUpDate ?? ""}`} action={setLeadFollowUpAction} submitLabel="Save date" className="flex flex-col gap-2" buttonClassName={BTN_SMALL} note="Clear the date and save to remove it.">

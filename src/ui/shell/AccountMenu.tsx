@@ -62,6 +62,10 @@ export function AccountMenu({
           <div>
             <div className="mx-0.5 mb-2 text-[12px] font-semibold uppercase tracking-[.1em] text-dim">More</div>
             <div className="overflow-hidden rounded-[14px] border border-line bg-surface">
+              <Link href="/outreach" onClick={() => setOpen(false)} className={rowCls}>
+                <Tile icon="handshake" />
+                <span className="min-w-0 flex-1"><span className="block text-[15px] font-medium">Outreach</span><span className="block text-[13px] text-dim">Activity, rates, and follow-ups</span></span>
+              </Link>
               <Link href="/settings" onClick={() => setOpen(false)} className={rowCls}>
                 <Tile icon="settings" />
                 <span className="min-w-0 flex-1"><span className="block text-[15px] font-medium">Settings</span><span className="block text-[13px] text-dim">Business profile and users</span></span>

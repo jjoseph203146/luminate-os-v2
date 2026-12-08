@@ -8,6 +8,7 @@ import { createAdminClient } from "@/platform/db/server";
 import { PermissionError, RateLimitError, RuleError, ValidationError } from "@/platform/errors";
 import { AuditWriteError } from "@/platform/audit/audit";
 import { patchLead, createLead } from "@/domains/growth/service";
+import { addOutreachTally, createOutreachActivity } from "@/domains/outreach/service";
 import { createClientNote, updateClientNote } from "@/domains/clients/service";
 import { addRequestComment, createRequest, createTask, updateTask } from "@/domains/work/service";
 import { batchSchema } from "./schemas";
@@ -60,6 +61,7 @@ function assertBot(actor: Actor): asserts actor is Extract<Actor, { type: "bot" 
   assertCan(actor, "leads.write");
   assertCan(actor, "notes.write");
   assertCan(actor, "work.write");
+  assertCan(actor, "outreach.write");
 }
 
 function failureMessage(error: unknown): string {
@@ -123,6 +125,14 @@ async function runOp(actor: Extract<Actor, { type: "bot" }>, op: BotOp, input: u
     case "task.update": {
       const saved = await updateTask(actor, input);
       return { ok: true, id: saved.id, changed: saved.changed };
+    }
+    case "activity.create": {
+      const saved = await createOutreachActivity(actor, input, now);
+      return { ok: true, id: saved.id };
+    }
+    case "tally.add": {
+      const saved = await addOutreachTally(actor, input, now);
+      return { ok: true, id: saved.id };
     }
     default: {
       const neverOp: never = op;
