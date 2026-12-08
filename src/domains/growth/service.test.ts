@@ -43,6 +43,12 @@ vi.mock("@/platform/db/server", () => ({
   readDb: async () => ({}),
 }));
 vi.mock("@/domains/admin/service", () => ({ getCalendar: vi.fn() }));
+vi.mock("@/domains/outreach/repo", () => ({
+  stampWonFacts: vi.fn(async () => "ok"),
+  stampProposalSent: vi.fn(async () => undefined),
+  patchOutreachColumns: vi.fn(async () => true),
+  OutreachNotReadyError: class OutreachNotReadyError extends Error {},
+}));
 vi.mock("./repo", () => ({
   listLeads: vi.fn(),
   countSourceSince: vi.fn(),
@@ -279,6 +285,11 @@ describe("the bot actor", () => {
     expect(mocks.setLeadClient).not.toHaveBeenCalled();
     expect(mocks.setLeadStatus).not.toHaveBeenCalled();
     expect(mocks.writeAudit).not.toHaveBeenCalled();
+  });
+
+  it("cannot set won_at", async () => {
+    await expect(patchLead(bot(), { id: ID, wonAt: "2026-12-08T15:00:00Z" }, NOW)).rejects.toThrow(/won_at/);
+    expect(mocks.setLeadStatus).not.toHaveBeenCalled();
   });
 
   it("cannot delete a lead", async () => {

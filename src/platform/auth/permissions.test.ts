@@ -37,12 +37,13 @@ describe("the ai actor", () => {
 
 describe("the bot actor", () => {
   const bot: Actor = { type: "bot", name: "daily-crm", ip: null };
-  it("may write leads, notes and work, and nothing else", () => {
+  it("may write leads, notes, work, and outreach, and nothing else", () => {
     expect(can(bot, "leads.write")).toBe(true);
     expect(can(bot, "notes.write")).toBe(true);
     expect(can(bot, "work.write")).toBe(true);
+    expect(can(bot, "outreach.write")).toBe(true);
     for (const p of PERMISSIONS) {
-      if (p === "leads.write" || p === "notes.write" || p === "work.write") continue;
+      if (p === "leads.write" || p === "notes.write" || p === "work.write" || p === "outreach.write") continue;
       expect(can(bot, p)).toBe(false);
     }
   });

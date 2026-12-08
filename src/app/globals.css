@@ -35,6 +35,14 @@
   --red-soft: #fbebe8;
   --amber: #94600f;
   --amber-soft: #faf0dc;
+  --chart-1: #2b62c6;
+  --chart-2: #5e86c7;
+  --chart-3: #3f9a77;
+  --chart-4: #b98a3a;
+  --chart-5: #8b6fae;
+  --chart-6: #c36a5f;
+  --chart-neutral: #8a97ab;
+  --chart-grid: var(--line);
   color-scheme: light;
 }
 
@@ -67,6 +75,14 @@
     --red-soft: rgba(240, 139, 127, 0.14);
     --amber: #e8b562;
     --amber-soft: rgba(232, 181, 98, 0.14);
+    --chart-1: #86aef5;
+    --chart-2: #b4c8ef;
+    --chart-3: #7fcfaa;
+    --chart-4: #e8b562;
+    --chart-5: #b9a4d6;
+    --chart-6: #f08b7f;
+    --chart-neutral: #6b7c95;
+    --chart-grid: var(--line);
     color-scheme: dark;
   }
 }
@@ -99,6 +115,14 @@
   --red-soft: rgba(240, 139, 127, 0.14);
   --amber: #e8b562;
   --amber-soft: rgba(232, 181, 98, 0.14);
+  --chart-1: #86aef5;
+  --chart-2: #b4c8ef;
+  --chart-3: #7fcfaa;
+  --chart-4: #e8b562;
+  --chart-5: #b9a4d6;
+  --chart-6: #f08b7f;
+  --chart-neutral: #6b7c95;
+  --chart-grid: var(--line);
   color-scheme: dark;
 }
 

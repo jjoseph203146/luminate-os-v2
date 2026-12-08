@@ -1093,37 +1093,55 @@ export type Database = {
           actor_name: string | null
           actor_type: string | null
           body: string | null
+          channel: string | null
           created_at: string
           direction: string | null
+          duration_minutes: number | null
           id: string
+          is_follow_up: boolean
+          is_referral_ask: boolean
           kind: string
           lead_id: string
           occurred_at: string
+          outcome: string | null
           summary: string
+          voided_at: string | null
         }
         Insert: {
           actor_name?: string | null
           actor_type?: string | null
           body?: string | null
+          channel?: string | null
           created_at?: string
           direction?: string | null
+          duration_minutes?: number | null
           id?: string
+          is_follow_up?: boolean
+          is_referral_ask?: boolean
           kind: string
           lead_id: string
           occurred_at?: string
+          outcome?: string | null
           summary: string
+          voided_at?: string | null
         }
         Update: {
           actor_name?: string | null
           actor_type?: string | null
           body?: string | null
+          channel?: string | null
           created_at?: string
           direction?: string | null
+          duration_minutes?: number | null
           id?: string
+          is_follow_up?: boolean
+          is_referral_ask?: boolean
           kind?: string
           lead_id?: string
           occurred_at?: string
+          outcome?: string | null
           summary?: string
+          voided_at?: string | null
         }
         Relationships: [
           {
@@ -1140,67 +1158,109 @@ export type Database = {
           business_name: string
           campaign: string | null
           client_id: string | null
+          closed_amount: number | null
+          conversation_at: string | null
           created_at: string
+          decision_maker_reached: boolean | null
+          do_not_contact: boolean
           email: string | null
           estimated_value: number | null
+          first_contacted_at: string | null
           follow_up_date: string | null
           id: string
+          industry: string | null
+          interest_level: string | null
+          interested_at: string | null
           kind: string | null
           last_touch_at: string | null
           lost_reason: string | null
+          meeting_booked_at: string | null
+          meeting_held_at: string | null
+          monthly_plan_cents: number | null
           name: string
           next_step: string | null
           next_step_on: string | null
           notes: string | null
+          outreach_channel: string | null
           phone: string | null
+          proposal_sent_at: string | null
           source: string | null
           stage_changed_at: string | null
           status: string
           updated_at: string
+          won_at: string | null
         }
         Insert: {
           business_name: string
           campaign?: string | null
           client_id?: string | null
+          closed_amount?: number | null
+          conversation_at?: string | null
           created_at?: string
+          decision_maker_reached?: boolean | null
+          do_not_contact?: boolean
           email?: string | null
           estimated_value?: number | null
+          first_contacted_at?: string | null
           follow_up_date?: string | null
           id?: string
+          industry?: string | null
+          interest_level?: string | null
+          interested_at?: string | null
           kind?: string | null
           last_touch_at?: string | null
           lost_reason?: string | null
+          meeting_booked_at?: string | null
+          meeting_held_at?: string | null
+          monthly_plan_cents?: number | null
           name: string
           next_step?: string | null
           next_step_on?: string | null
           notes?: string | null
+          outreach_channel?: string | null
           phone?: string | null
+          proposal_sent_at?: string | null
           source?: string | null
           stage_changed_at?: string | null
           status?: string
           updated_at?: string
+          won_at?: string | null
         }
         Update: {
           business_name?: string
           campaign?: string | null
           client_id?: string | null
+          closed_amount?: number | null
+          conversation_at?: string | null
           created_at?: string
+          decision_maker_reached?: boolean | null
+          do_not_contact?: boolean
           email?: string | null
           estimated_value?: number | null
+          first_contacted_at?: string | null
           follow_up_date?: string | null
           id?: string
+          industry?: string | null
+          interest_level?: string | null
+          interested_at?: string | null
           kind?: string | null
           last_touch_at?: string | null
           lost_reason?: string | null
+          meeting_booked_at?: string | null
+          meeting_held_at?: string | null
+          monthly_plan_cents?: number | null
           name?: string
           next_step?: string | null
           next_step_on?: string | null
           notes?: string | null
+          outreach_channel?: string | null
           phone?: string | null
+          proposal_sent_at?: string | null
           source?: string | null
           stage_changed_at?: string | null
           status?: string
           updated_at?: string
+          won_at?: string | null
         }
         Relationships: [
           {
@@ -1211,6 +1271,63 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      outreach_tallies: {
+        Row: {
+          actor_name: string | null
+          actor_type: string | null
+          attempts: number
+          channel: string
+          conversations: number
+          created_at: string
+          day: string
+          follow_ups: number
+          id: string
+          minutes: number
+          note: string | null
+          positives: number
+          posts: number
+          prospects_researched: number
+          referral_asks: number
+          responses: number
+        }
+        Insert: {
+          actor_name?: string | null
+          actor_type?: string | null
+          attempts?: number
+          channel: string
+          conversations?: number
+          created_at?: string
+          day: string
+          follow_ups?: number
+          id?: string
+          minutes?: number
+          note?: string | null
+          positives?: number
+          posts?: number
+          prospects_researched?: number
+          referral_asks?: number
+          responses?: number
+        }
+        Update: {
+          actor_name?: string | null
+          actor_type?: string | null
+          attempts?: number
+          channel?: string
+          conversations?: number
+          created_at?: string
+          day?: string
+          follow_ups?: number
+          id?: string
+          minutes?: number
+          note?: string | null
+          positives?: number
+          posts?: number
+          prospects_researched?: number
+          referral_asks?: number
+          responses?: number
+        }
+        Relationships: []
       }
       notes: {
         Row: {

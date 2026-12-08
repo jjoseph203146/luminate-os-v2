@@ -32,8 +32,9 @@ import {
 } from "./rules";
 import * as backfillRead from "./backfill-read";
 import type { BackfillReadAccess } from "./backfill-read";
-import { createLeadSchema, deleteLeadSchema, leadFollowUpSchema, leadStageSchema, patchLeadSchema, updateLeadSchema } from "./schemas";
+import { createLeadSchema, deleteLeadSchema, leadFollowUpSchema, leadStageSchema, patchLeadSchema, updateLeadSchema, type PatchLeadInput } from "./schemas";
 import { leadInputFromRaw, WEBSITE_SOURCE } from "./intake";
+import * as outreachRepo from "@/domains/outreach/repo";
 import * as repo from "./repo";
 import { PipelineNotReadyError } from "./repo";
 import type { GrowthOverview, SavedLead, Stage } from "./types";
@@ -185,6 +186,52 @@ async function rememberLeadNotes(db: Awaited<ReturnType<typeof leadDb>>, actor: 
   return saved;
 }
 
+function asNumber(value: number | string | null | undefined): number | null | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value === "number") return value;
+  if (value === null || value === "") return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function aliasProposalAmount(raw: unknown): unknown {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
+  const row = { ...(raw as Record<string, unknown>) };
+  if (row.proposalAmount !== undefined && row.value === undefined) row.value = row.proposalAmount;
+  return row;
+}
+
+async function saveOutreachPatch(actor: LeadWriter, db: Awaited<ReturnType<typeof leadDb>>, input: PatchLeadInput): Promise<string[]> {
+  if (actor.type === "bot" && input.wonAt !== undefined) {
+    throw new RuleError("A bot cannot set won_at. The owner marks Won in the app.");
+  }
+  const patch: outreachRepo.OutreachColumnPatch = {};
+  if (input.industry !== undefined) patch.industry = input.industry;
+  if (input.outreachChannel !== undefined) patch.outreachChannel = input.outreachChannel;
+  if (input.firstContactedAt !== undefined) patch.firstContactedAt = input.firstContactedAt;
+  if (typeof input.decisionMakerReached === "boolean") patch.decisionMakerReached = input.decisionMakerReached;
+  if (input.interestLevel !== undefined) patch.interestLevel = input.interestLevel;
+  if (input.closedAmount !== undefined) patch.closedAmount = asNumber(input.closedAmount);
+  if (input.monthlyPlanCents !== undefined) patch.monthlyPlanCents = asNumber(input.monthlyPlanCents);
+  if (typeof input.doNotContact === "boolean") patch.doNotContact = input.doNotContact;
+  if (input.conversationAt !== undefined) patch.conversationAt = input.conversationAt;
+  if (input.interestedAt !== undefined) patch.interestedAt = input.interestedAt;
+  if (input.meetingBookedAt !== undefined) patch.meetingBookedAt = input.meetingBookedAt;
+  if (input.meetingHeldAt !== undefined) patch.meetingHeldAt = input.meetingHeldAt;
+  if (input.proposalSentAt !== undefined) patch.proposalSentAt = input.proposalSentAt;
+  if (input.wonAt !== undefined) patch.wonAt = input.wonAt;
+  const names = Object.keys(patch);
+  if (names.length === 0) return [];
+  try {
+    if (!(await outreachRepo.patchOutreachColumns(db, input.id, patch))) throw new RuleError(NOT_FOUND);
+  } catch (error) {
+    if (error instanceof outreachRepo.OutreachNotReadyError) throw new RuleError(error.message);
+    throw error;
+  }
+  await writeAudit(actor, { action: "lead.updated", entityType: "lead", entityId: input.id, after: stampActor(actor, { changed: names }) });
+  return names;
+}
+
 function noteAudit(changed: readonly string[], previous: string | null, historyId: string | null): Record<string, unknown> {
   const after: Record<string, unknown> = { changed };
   if (changed.includes("notes") && previous) {
@@ -204,7 +251,7 @@ function noteAudit(changed: readonly string[], previous: string | null, historyI
 export async function patchLead(actor: Actor, raw: unknown, now: Date = new Date()): Promise<{ id: string; changed: string[] }> {
   assertLeadWriter(actor);
   assertBotLeavesWon(actor, raw);
-  const input = parseInput(patchLeadSchema, raw);
+  const input = parseInput(patchLeadSchema, aliasProposalAmount(raw));
   checkRate(actor, now);
   const db = await leadDb(actor);
   const before = await repo.getLead(db, input.id);
@@ -248,11 +295,16 @@ export async function patchLead(actor: Actor, raw: unknown, now: Date = new Date
     changed.push("lastTouchAt");
   }
 
+  const outreachChanged = await saveOutreachPatch(actor, db, input);
+  changed.push(...outreachChanged);
+
   if (input.stage !== undefined && (input.stage !== before.stage || (input.stage === "won" && !before.clientId))) {
     const moved = await changeStage(actor, db, { ...before, ...merged, clientId: before.clientId, stage: before.stage }, input.stage, {
       lostReason: input.lostReason !== undefined ? input.lostReason : merged.lostReason,
       clientId: input.clientId ?? null,
       now,
+      closedAmount: asNumber(input.closedAmount),
+      monthlyPlanCents: asNumber(input.monthlyPlanCents),
     });
     if (moved.changed || moved.client === "linked" || moved.client === "created") changed.push("stage");
   }
@@ -274,7 +326,13 @@ export async function setLeadStage(actor: Actor, raw: unknown, now: Date = new D
   const db = await leadDb(actor);
   const before = await repo.getLead(db, input.id);
   if (!before) throw new RuleError(NOT_FOUND);
-  return changeStage(actor, db, before, input.stage, { lostReason: input.lostReason ?? null, clientId: input.clientId ?? null, now });
+  return changeStage(actor, db, before, input.stage, {
+    lostReason: input.lostReason ?? null,
+    clientId: input.clientId ?? null,
+    now,
+    closedAmount: asNumber(input.closedAmount),
+    monthlyPlanCents: asNumber(input.monthlyPlanCents),
+  });
 }
 
 async function changeStage(
@@ -282,7 +340,7 @@ async function changeStage(
   db: Awaited<ReturnType<typeof leadDb>>,
   before: repo.StoredLead,
   stage: Stage,
-  extras: { lostReason: LeadFields["lostReason"]; clientId: string | null; now: Date },
+  extras: { lostReason: LeadFields["lostReason"]; clientId: string | null; now: Date; closedAmount?: number | null; monthlyPlanCents?: number | null },
 ): Promise<StageChange> {
   if (stage === "lost") {
     const reason = extras.lostReason ?? before.lostReason;
@@ -308,7 +366,16 @@ async function changeStage(
     const linked = await linkWonLead(actor, db, { ...before, lostReason: extras.lostReason ?? before.lostReason }, extras.clientId);
     client = linked.client;
     before = { ...before, clientId: linked.clientId };
+    const stamped = await outreachRepo.stampWonFacts(db, before.id, {
+      at: extras.now.toISOString(),
+      closedAmount: extras.closedAmount,
+      monthlyPlanCents: extras.monthlyPlanCents,
+    });
+    if (stamped === "missing" && (extras.closedAmount != null || extras.monthlyPlanCents != null)) {
+      throw new RuleError("The lead was marked Won. Apply migration 0012 before the closed amount and care plan can be saved.");
+    }
   }
+  if (stage === "proposal_sent") await outreachRepo.stampProposalSent(db, before.id, extras.now.toISOString());
 
   if (before.stage === stage) return { stage, changed: false, client };
 

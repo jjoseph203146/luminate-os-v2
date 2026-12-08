@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { isValidIsoDate } from "@/platform/calendar/business-days";
 import { NOT_GIVEN } from "./intake";
+import { TOUCH_CHANNELS } from "@/domains/outreach/types";
 import { LEAD_KINDS, LOST_REASONS, STAGES } from "./types";
 
 // eslint-disable-next-line no-control-regex
@@ -119,8 +120,40 @@ export type CreateLeadInput = z.infer<typeof createLeadSchema>;
 export const updateLeadSchema = z.object({ id, ...fields });
 export type UpdateLeadInput = z.infer<typeof updateLeadSchema>;
 
+const absentOr = <T>(parse: (v: unknown) => T, schema: z.ZodType<T>) =>
+  z.preprocess((v) => (v === undefined ? undefined : parse(v)), schema.optional());
+
+const optionalWhen = absentOr((v) => {
+  const s = oneLine(str(v));
+  if (!s) return null;
+  const at = Date.parse(s);
+  return Number.isNaN(at) ? s : new Date(at).toISOString();
+}, z.string().refine((s) => !Number.isNaN(Date.parse(s)), "Enter the time as a date and time.").nullable());
+
+const optionalFlag = absentOr((v) => {
+  if (v === true || v === false) return v;
+  if (typeof v === "string") {
+    const s = v.trim().toLowerCase();
+    if (!s) return null;
+    return s === "yes" || s === "on" || s === "true" || s === "1";
+  }
+  return false;
+}, z.boolean().nullable());
+
+const optionalChannel = absentOr((v) => oneLine(str(v)) || null, z.enum(TOUCH_CHANNELS).nullable());
+
+const optionalInterest = absentOr((v) => oneLine(str(v)) || null, z.enum(["high", "medium", "low"]).nullable());
+
+const optionalIndustry = absentOr((v) => oneLine(str(v)) || null, z.string().max(80, "Industry is too long.").nullable());
+
+const optionalCents = absentOr((v) => {
+  const s = oneLine(str(v)).replace(/^\$/, "").replace(/,/g, "");
+  if (!s) return null;
+  return /^\d+$/.test(s) ? Number(s) : s;
+}, z.number().int("Enter the care plan in cents.").min(0).max(1_000_000).nullable());
+
 /** A partial edit. Omitted fields are left as they are. Used by the bot write API. */
-const PATCH_FIELD_NAMES = ["name", "businessName", "email", "phone", "notes", "followUpDate", "source", "value", "stage", "nextStep", "nextStepOn", "lostReason", "lastTouchAt", "kind", "campaign"] as const;
+const PATCH_FIELD_NAMES = ["name", "businessName", "email", "phone", "notes", "followUpDate", "source", "value", "stage", "nextStep", "nextStepOn", "lostReason", "lastTouchAt", "kind", "campaign", "industry", "outreachChannel", "firstContactedAt", "decisionMakerReached", "interestLevel", "closedAmount", "monthlyPlanCents", "doNotContact", "conversationAt", "interestedAt", "meetingBookedAt", "meetingHeldAt", "proposalSentAt", "wonAt"] as const;
 
 export const patchLeadSchema = z
   .object({
@@ -140,6 +173,20 @@ export const patchLeadSchema = z
     lastTouchAt: lastTouchAt.optional(),
     kind: fields.kind.optional(),
     campaign: fields.campaign.optional(),
+    industry: optionalIndustry,
+    outreachChannel: optionalChannel,
+    firstContactedAt: optionalWhen,
+    decisionMakerReached: optionalFlag,
+    interestLevel: optionalInterest,
+    closedAmount: fields.value.optional(),
+    monthlyPlanCents: optionalCents,
+    doNotContact: optionalFlag,
+    conversationAt: optionalWhen,
+    interestedAt: optionalWhen,
+    meetingBookedAt: optionalWhen,
+    meetingHeldAt: optionalWhen,
+    proposalSentAt: optionalWhen,
+    wonAt: optionalWhen,
     contractSigned: ticked.optional(),
     depositPaid: ticked.optional(),
     clientId: optionalClientId.optional(),
@@ -163,6 +210,8 @@ export const leadStageSchema = z
     contractSigned: ticked.optional(),
     depositPaid: ticked.optional(),
     clientId: optionalClientId.optional(),
+    closedAmount: fields.value.optional(),
+    monthlyPlanCents: optionalCents,
   })
   .superRefine((v, ctx) => {
     if (v.stage === "won" && (!v.contractSigned || !v.depositPaid)) {

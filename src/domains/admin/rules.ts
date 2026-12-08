@@ -15,7 +15,7 @@ export function formatCents(cents: number): string {
   return `${sign}$${dollars}.${String(abs % 100).padStart(2, "0")}`;
 }
 
-/** Plain dollars for an input field: 4900 -> "49.00". */
+/** Plain dollars for an input field: 5000 -> "50.00". */
 export function centsToInput(cents: number | null): string {
   return cents === null ? "" : (cents / 100).toFixed(2);
 }

@@ -16,12 +16,12 @@ export const NOTIFICATION_EVENTS: NotificationEvent[] = [
   {
     title: "Payment received",
     when: "Within about 5 minutes of a payment being recorded (the old app records Stripe payments, and this app announces them). Also for one-off payments.",
-    example: "Payment received: Acme Bakery - $49.00 (or \"Payment received: $25.00 (no client attached)\" for a payment link payment with no client)",
+    example: "Payment received: Acme Bakery - $50.00 (or \"Payment received: $25.00 (no client attached)\" for a payment link payment with no client)",
   },
   {
     title: "Payment failed",
     when: "Within about 5 minutes of a failed payment being recorded. Not sent for clients that are on hold or archived. If the payment is later paid, you also get Payment received.",
-    example: "Payment failed: Acme Bakery - $49.00 did not go through. Follow up.",
+    example: "Payment failed: Acme Bakery - $50.00 did not go through. Follow up.",
   },
   {
     title: "New client request",

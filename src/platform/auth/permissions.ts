@@ -39,6 +39,8 @@ export const PERMISSIONS = [
   "money.read",
   /** Owner weekly review: pipeline, clients and paid revenue. Read only. Not granted to the bot. */
   "dashboard.read",
+  /** Log outreach touches and daily tallies. Does not mark a lead Won or delete anything. */
+  "outreach.write",
   /** SOP billing tasks: billing schedules, renewals, Mark sent / reminder sent, manual payments. */
   "billing.tasks",
   /** The billing job: creates and closes billing tasks. Never sends anything. */
@@ -59,9 +61,9 @@ const GRANTS: Record<ActorType, readonly Permission[]> = {
   // Read only. The ai actor reaches services only through the fixed tool list in domains/assistant,
   // and every tool returns an explicit set of fields (no contact details, notes or ids from other systems).
   ai: ["assistant.read", "clients.read", "work.read", "growth.read", "monitoring.read", "calendar.read"],
-  // The bot write API. Leads (not delete), client notes, change requests, comments and tasks.
-  // No money, legal, settings, users, deletes, or the read-only assistant tools.
-  bot: ["leads.write", "notes.write", "work.write"],
+  // The bot write API. Leads (not delete), client notes, change requests, comments, tasks,
+  // and outreach touches/tallies. No money, legal, settings, users, deletes, or Won.
+  bot: ["leads.write", "notes.write", "work.write", "outreach.write"],
 };
 
 export function can(actor: Actor, permission: Permission): boolean {

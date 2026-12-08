@@ -16,7 +16,7 @@ Permission `money.read`, owner only (the AI connector does not have it).
 | Past due | Stripe open invoices | Amount still owed on open invoices more than 7 days past due. |
 | In grace period | Stripe open invoices | Open invoices 0–7 days past due (a failed autopay counts as unpaid). The card shows "day X of 7" when one account is in grace. |
 | Paused | Stripe + clients | Subscriptions paused in Stripe (`pause_collection`), plus clients the webhook marked paused (subscription ended) with no live subscription. Never in MRR or collected. |
-| Monthly goal | Code constant | $10K a month (`MONTHLY_GOAL_CENTS`, from the design). The bar is this month's collected amount against it; the line under it gives last month's total and the share of the goal MRR covers. |
+| Monthly goal | Code constant | $1,000 a month of care revenue (`MONTHLY_GOAL_CENTS`). The bar is this month's collected amount against it; the line under it gives last month's total and the share of the goal MRR covers. Outreach uses the same constant. |
 | Upcoming payments | Stripe | Renewals of live subscriptions in the next 14 days (Autopay = `charge_automatically`, Invoice = `send_invoice`; none for subscriptions set to cancel at period end) and open invoices not yet due. Amounts are the price before discounts and tax. |
 | Needs attention | Stripe + clients | Past due first, then grace, then paused. |
 
