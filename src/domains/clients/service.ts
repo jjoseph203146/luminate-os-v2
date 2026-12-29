@@ -13,12 +13,15 @@ import {
   cleanSearch,
   flagMessage,
   nextFlagValue,
+  lastDeployedDate,
+  lastDeployedStamp,
   normalizeWebsiteUrl,
   parseStatusFilter,
+  sameBuildValue,
   sameWebsite,
   type ClientFlag,
 } from "./rules";
-import { addWebsiteSchema, clientDetailsSchema, clientFlagSchema, createNoteSchema, projectUrlSchema, removeWebsiteSchema, updateNoteSchema, updateWebsiteSchema } from "./schemas";
+import { addWebsiteSchema, clientDetailsSchema, clientFlagSchema, createNoteSchema, projectUrlSchema, removeWebsiteSchema, updateNoteSchema, updateProjectSchema, updateWebsiteSchema } from "./schemas";
 import * as repo from "./repo";
 import type { ClientListItem, ClientWorkspace } from "./types";
 
@@ -231,6 +234,83 @@ export async function setProjectUrl(actor: Actor, raw: unknown): Promise<ChangeR
     after: { production_url: url },
   });
   return { message: url ? "Live address saved." : "Live address cleared. Monitoring now uses the client's first website.", changed: true };
+}
+
+function asBuildValue(value: number | string | null): number | null {
+  if (value === null || value === undefined || value === "") return null;
+  const n = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * Edits an existing project on the client workspace. Owner only.
+ * Delivery status is stored as `launched_at` (set = launched / live). Contract status
+ * stays the existing pending / signed / exempt enum. An optional activity note is
+ * saved on the client's notes, and a project change is written to the activity log.
+ */
+export async function updateProject(actor: Actor, raw: unknown): Promise<ChangeResult> {
+  assertCan(actor, "clients.write");
+  const input = parseInput(updateProjectSchema, raw);
+  const db = await writeDb(actor);
+  const client = await loadClient(db, input.clientId);
+  const project = await repo.getProjectForChange(db, client.id, input.projectId);
+  if (!project) throw new RuleError("That project could not be found for this client.");
+
+  const launchedAt = input.status === "launched" ? input.launchedAt : null;
+  const lastDeployedAt = lastDeployedStamp(input.lastDeployedAt, project.last_deployed_at);
+  const patch: Record<string, string | number | null> = {};
+  const before: Record<string, unknown> = {};
+  const consider = (column: string, next: string | number | null, current: string | number | null) => {
+    if (next !== current) {
+      patch[column] = next;
+      before[column] = current;
+    }
+  };
+  consider("name", input.name, project.name);
+  consider("contract_status", input.contractStatus, project.contract_status);
+  consider("launched_at", launchedAt, project.launched_at);
+  consider("target_date", input.targetDate, project.target_date);
+  consider("blocker_note", input.blockerNote, project.blocker_note);
+  if (lastDeployedDate(lastDeployedAt) !== lastDeployedDate(project.last_deployed_at) || (lastDeployedAt === null) !== (project.last_deployed_at === null)) {
+    patch.last_deployed_at = lastDeployedAt;
+    before.last_deployed_at = project.last_deployed_at;
+  }
+  if (!sameBuildValue(input.buildValue, asBuildValue(project.build_value))) {
+    patch.build_value = input.buildValue;
+    before.build_value = asBuildValue(project.build_value);
+  }
+
+  const fieldsChanged = Object.keys(patch).length > 0;
+  if (!fieldsChanged && !input.activityNote) return { message: "No changes to save.", changed: false };
+
+  if (fieldsChanged) {
+    if (!(await repo.updateProject(db, client.id, project.id, patch))) throw new RuleError(NO_SAVE);
+    await repo.logActivity(db, client.id, "project", project.id, "project_updated", { fields: Object.keys(patch) });
+    const auditBefore = { ...before };
+    const auditAfter: Record<string, unknown> = { ...patch, changed: Object.keys(patch) };
+    if ("blocker_note" in auditBefore) {
+      auditBefore.blocker_note_length = typeof before.blocker_note === "string" ? before.blocker_note.length : 0;
+      auditAfter.blocker_note_length = typeof patch.blocker_note === "string" ? patch.blocker_note.length : 0;
+      delete auditBefore.blocker_note;
+      delete auditAfter.blocker_note;
+    }
+    await writeAudit(actor, {
+      action: "project.updated",
+      entityType: "project",
+      entityId: project.id,
+      clientId: client.id,
+      before: auditBefore,
+      after: auditAfter,
+    });
+  }
+
+  if (input.activityNote) {
+    await createClientNote(actor, { clientId: client.id, content: input.activityNote });
+  }
+
+  if (fieldsChanged && input.activityNote) return { message: "Project saved and note added.", changed: true };
+  if (input.activityNote) return { message: "Note added.", changed: true };
+  return { message: "Project saved.", changed: true };
 }
 
 // --- Client notes ------------------------------------------------------------------------------------------

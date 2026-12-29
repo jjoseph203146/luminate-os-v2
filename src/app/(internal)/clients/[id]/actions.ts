@@ -66,3 +66,7 @@ export async function removeClientWebsiteAction(_prev: ActionState, formData: Fo
 export async function setProjectUrlAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return runClientChange(clients.setProjectUrl, formData);
 }
+
+export async function updateProjectAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return runClientChange(clients.updateProject, formData);
+}

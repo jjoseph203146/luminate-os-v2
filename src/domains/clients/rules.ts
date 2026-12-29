@@ -1,4 +1,5 @@
 // Pure rules for the clients domain (no database, easy to test).
+import { isValidIsoDate } from "@/platform/calendar/business-days";
 import type { MonitorState, MonitorSummary } from "./types";
 
 /** Monitoring older than this is "stale", never healthy. The old app's check cadence is unverified, so this is deliberately generous. */
@@ -235,6 +236,101 @@ export interface MonitoredAddress {
  * listScanCandidates + pickScanUrl: the oldest project with a production URL wins
  * (even an empty one, which is then skipped), otherwise the oldest website with an address.
  */
+// --- Project edits (client workspace Projects tab) -------------------------------------------------------
+
+/** Values `projects_contract_status_check` accepts. Billing uses signed/exempt to leave onboarding. */
+export const PROJECT_CONTRACT_STATUSES = ["pending", "signed", "exempt"] as const;
+export type ProjectContractStatus = (typeof PROJECT_CONTRACT_STATUSES)[number];
+
+/**
+ * Delivery status shown on the Projects tab. There is no separate status column:
+ * a project is launched / live when `launched_at` is set, otherwise in progress.
+ * `contract_status` stays the contract enum (pending / signed / exempt).
+ */
+export const PROJECT_DELIVERY_STATUSES = ["in_progress", "launched"] as const;
+export type ProjectDeliveryStatus = (typeof PROJECT_DELIVERY_STATUSES)[number];
+
+export const PROJECT_NAME_MAX = 120;
+export const PROJECT_NOTE_MAX = 4000;
+/** `projects.build_value` is numeric(10,2). */
+export const BUILD_VALUE_MAX = 99_999_999.99;
+
+export function projectDeliveryStatus(launchedAt: string | null): ProjectDeliveryStatus {
+  return launchedAt ? "launched" : "in_progress";
+}
+
+export function projectDeliveryLabel(status: ProjectDeliveryStatus): string {
+  return status === "launched" ? "Launched / live" : "In progress";
+}
+
+export function projectContractLabel(status: string): string {
+  const labels: Record<ProjectContractStatus, string> = { pending: "Pending", signed: "Signed", exempt: "Exempt" };
+  return (PROJECT_CONTRACT_STATUSES as readonly string[]).includes(status) ? labels[status as ProjectContractStatus] : status.replace(/_/g, " ");
+}
+
+/** Date inputs need YYYY-MM-DD. Timestamps keep only the calendar day. */
+export function dateInputValue(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const day = iso.slice(0, 10);
+  return isValidIsoDate(day) ? day : "";
+}
+
+export function lastDeployedDate(iso: string | null): string | null {
+  const day = dateInputValue(iso);
+  return day || null;
+}
+
+/** Keep the original timestamp when the calendar day did not change. */
+export function lastDeployedStamp(date: string | null, previous: string | null): string | null {
+  if (date === null) return null;
+  if (previous && lastDeployedDate(previous) === date) return previous;
+  return `${date}T00:00:00.000Z`;
+}
+
+export function parseOptionalDate(raw: string, label: string): { value: string | null } | { error: string } {
+  const trimmed = raw.trim();
+  if (!trimmed) return { value: null };
+  if (!isValidIsoDate(trimmed)) return { error: `Enter the ${label} as a real date.` };
+  return { value: trimmed };
+}
+
+/** Dollars, optional. Blank becomes null. Rejects negatives. */
+export function parseBuildValue(raw: string): { value: number | null } | { error: string } {
+  const trimmed = raw.trim().replace(/^\$/, "").replace(/,/g, "");
+  if (!trimmed) return { value: null };
+  if (trimmed.startsWith("-")) return { error: "The build value cannot be negative." };
+  if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) return { error: "Enter the build value as a number of dollars, like 1500 or 1500.50." };
+  const value = Number(trimmed);
+  if (!Number.isFinite(value) || value < 0) return { error: "The build value cannot be negative." };
+  if (value > BUILD_VALUE_MAX) return { error: "That build value looks too large." };
+  return { value };
+}
+
+export function sameBuildValue(a: number | string | null, b: number | string | null): boolean {
+  const left = a === null || a === undefined || a === "" ? null : Number(a);
+  const right = b === null || b === undefined || b === "" ? null : Number(b);
+  if (left === null && right === null) return true;
+  if (left === null || right === null || !Number.isFinite(left) || !Number.isFinite(right)) return false;
+  return Math.round(left * 100) === Math.round(right * 100);
+}
+
+/**
+ * Status and launched date stay in step: launched / live needs a date, and in progress
+ * clears the date. SOP3 launch gates (approval, final payment, checklist) are not in
+ * this app yet; this records the same `launched_at` the read-only view already uses.
+ */
+export function resolveProjectLaunch(
+  status: ProjectDeliveryStatus,
+  launchedAt: string | null,
+): { launchedAt: string | null } | { error: string } {
+  if (status === "in_progress") {
+    if (launchedAt) return { error: "Clear the launched date, or set the status to Launched / live." };
+    return { launchedAt: null };
+  }
+  if (!launchedAt) return { error: "Enter the launched date when the project is launched / live." };
+  return { launchedAt };
+}
+
 export function monitoredAddress(
   projects: { id: string; productionUrl: string | null; createdAt?: string }[],
   websites: { id: string; url: string }[],

@@ -341,3 +341,34 @@ export async function setProjectProductionUrl(db: Db, clientId: string, projectI
   if (res.error) throw new RepoError("Could not save the project address");
   return (res.data ?? []).length > 0;
 }
+
+export interface ProjectForChange {
+  id: string;
+  client_id: string | null;
+  name: string | null;
+  contract_status: string;
+  blocker_note: string | null;
+  build_value: number | string | null;
+  target_date: string | null;
+  launched_at: string | null;
+  last_deployed_at: string | null;
+}
+
+export async function getProjectForChange(db: Db, clientId: string, projectId: string): Promise<ProjectForChange | null> {
+  const res = await db
+    .from("projects")
+    .select("id,client_id,name,contract_status,blocker_note,build_value,target_date,launched_at,last_deployed_at")
+    .eq("id", projectId)
+    .eq("client_id", clientId)
+    .maybeSingle();
+  if (res.error) throw new RepoError("Could not read the project");
+  return res.data;
+}
+
+type ProjectUpdate = Database["public"]["Tables"]["projects"]["Update"];
+
+export async function updateProject(db: Db, clientId: string, projectId: string, patch: ProjectUpdate): Promise<boolean> {
+  const res = await db.from("projects").update(patch).eq("id", projectId).eq("client_id", clientId).select("id");
+  if (res.error) throw new RepoError("Could not save the project");
+  return (res.data ?? []).length > 0;
+}
