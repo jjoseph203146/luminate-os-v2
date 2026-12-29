@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { requireOwner } from "@/platform/auth/actor";
 import { getClientWorkspace } from "@/domains/clients/service";
 import { ageLabel, formatMoney, monitoredAddress, phoneHref, safeUrl, statusLabel, statusTone } from "@/domains/clients/rules";
+import { formatDateOnly, formatTimestampDate } from "@/platform/calendar/dates";
 import type { ClientWorkspace } from "@/domains/clients/types";
 import { Icon, type IconName } from "@/ui/Icon";
 import { Flag, StatusBadge } from "@/ui/StatusBadge";
@@ -36,7 +37,6 @@ const TAB_LABEL: Record<Tab, string> = {
 
 type SearchParams = Promise<{ tab?: string | string[] }>;
 
-const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }) : "Not recorded");
 const REQUEST_TONE: Record<string, KitTone> = { new: "blue", in_review: "blue", in_progress: "amber", waiting_on_client: "gray", completed: "green" };
 const MONITOR_TONE: Record<string, string> = { ok: "text-green", warn: "text-amber", bad: "text-red", neutral: "text-dim" };
 
@@ -94,7 +94,7 @@ function OverviewTab({ ws, now, id }: { ws: ClientWorkspace; now: Date; id: stri
           <Kv label="Primary contact">{client.contactName}</Kv>
           <Kv label="Phone" mono>{phones || "Not recorded"}</Kv>
           <Kv label="Email">{[client.email, ...ws.emails.filter((e) => e !== client.email)].join(", ")}</Kv>
-          <Kv label="Client since">{date(client.clientSince)}</Kv>
+          <Kv label="Client since">{formatDateOnly(client.clientSince)}</Kv>
         </Card>
         <Card icon="dashboard" title="At a glance" tag="Client-level">
           <Kv label="Care plan">{client.planName ? `${client.planName} · ${formatMoney(client.subscriptionPrice)}/mo` : "No care plan"}</Kv>
@@ -252,8 +252,8 @@ export default async function ClientWorkspacePage({ params, searchParams }: { pa
               <Kv label="Status" className={MONITOR_TONE[monitor.tone]}>{monitor.label}</Kv>
               <Kv label="Last checked">{monitor.lastCheckedAt ? ageLabel(monitor.lastCheckedAt, now) : "Never"}</Kv>
               <Kv label="Response time" mono>{monitor.responseTimeMs === null ? "Not available" : `${monitor.responseTimeMs.toLocaleString("en-US")} ms`}</Kv>
-              <Kv label="SSL certificate">{monitor.sslExpiresAt ? `Expires ${date(monitor.sslExpiresAt)}` : "Not available"}</Kv>
-              <Kv label="Domain">{monitor.domainExpiresAt ? `Renews ${date(monitor.domainExpiresAt)}` : "Not available"}</Kv>
+              <Kv label="SSL certificate">{monitor.sslExpiresAt ? `Expires ${formatTimestampDate(monitor.sslExpiresAt)}` : "Not available"}</Kv>
+              <Kv label="Domain">{monitor.domainExpiresAt ? `Renews ${formatTimestampDate(monitor.domainExpiresAt)}` : "Not available"}</Kv>
             </Card>
           </div>
         )}
@@ -272,8 +272,8 @@ export default async function ClientWorkspacePage({ params, searchParams }: { pa
                 <Kv label="Plan">{client.planName}</Kv>
                 <Kv label="Plan price">{formatMoney(client.subscriptionPrice)}/mo</Kv>
                 <Kv label="Updates this cycle" className={client.revisionsUsed >= client.revisionsIncluded ? "text-amber" : ""}>{client.revisionsUsed} of {client.revisionsIncluded} used</Kv>
-                {client.onHoldSince && <Kv label="On hold since">{date(client.onHoldSince)}</Kv>}
-                {client.monitoringPausedAt && <Kv label="Monitoring paused">{date(client.monitoringPausedAt)}</Kv>}
+                {client.onHoldSince && <Kv label="On hold since">{formatTimestampDate(client.onHoldSince)}</Kv>}
+                {client.monitoringPausedAt && <Kv label="Monitoring paused">{formatTimestampDate(client.monitoringPausedAt)}</Kv>}
               </Card>
             ) : (
               <Card icon="handshake" title="Care agreement" note="No care plan recorded for this client." />

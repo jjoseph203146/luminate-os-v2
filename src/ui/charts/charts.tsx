@@ -1,6 +1,7 @@
 // Dependency-free charts for the Outreach page. Marks use --chart-* only.
 // Colour is paired with a legend and a data table, so the figure is not colour alone.
 import type { ReactNode } from "react";
+import { formatDateOnly } from "@/platform/calendar/dates";
 
 export interface ChartSeries {
   key: string;
@@ -15,8 +16,7 @@ export interface ChartRow {
 
 function shortLabel(label: string): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(label)) return label;
-  const [y, m, d] = label.split("-").map(Number);
-  return new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1)).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  return formatDateOnly(label, { month: "short", day: "numeric" }, label);
 }
 
 function Table({ series, rows }: { series: ChartSeries[]; rows: ChartRow[] }) {

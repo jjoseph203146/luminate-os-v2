@@ -6,6 +6,7 @@ import type { BillingHealth, InvoiceSender } from "@/domains/renewals/types";
 import { formatCents, shortDay } from "@/domains/renewals/rules";
 import { BillingTaskRow } from "./_billing/BillingTasks";
 import { ageLabel, formatMoney } from "@/domains/clients/rules";
+import { formatDateOnly } from "@/platform/calendar/dates";
 import type { AttentionKind } from "@/domains/today/types";
 import { Icon, type IconName } from "@/ui/Icon";
 import { EmptyNote, Group, ListRow, SectionHead, type KitTone } from "@/ui/kit";
@@ -35,19 +36,11 @@ const KIND_ICON: Record<AttentionKind, IconName> = {
 const PRIORITY_TONE: Record<string, KitTone> = { urgent: "red", high: "amber", normal: "gray", low: "gray" };
 
 function longDate(iso: string): string {
-  const [y, m, d] = iso.split("-").map(Number);
-  return new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1)).toLocaleDateString("en-US", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    timeZone: "UTC",
-  });
+  return formatDateOnly(iso, { weekday: "long", month: "long", day: "numeric" }, iso);
 }
 
 function dueLabel(iso: string | null): string {
-  if (!iso) return "No date";
-  const [y, m, d] = iso.split("-").map(Number);
-  return new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1)).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  return formatDateOnly(iso, { month: "short", day: "numeric" }, "No date");
 }
 
 const SENDER: Record<InvoiceSender, string> = { stripe_autopay: "Stripe autopay", stripe_invoice: "Stripe invoice", luminate: "you send the invoice" };

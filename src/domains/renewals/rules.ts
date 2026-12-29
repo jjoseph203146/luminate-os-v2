@@ -1,6 +1,7 @@
 // Pure rules for SOP billing tasks (docs/architecture/17-billing-tasks.md; SOP ladder in 06 s6). No database, no
 // clock reads: `today` (a New York calendar date) is passed in, so every case is testable.
 import { addCalendarDays, monthDayClamped, toLocalDate } from "@/platform/calendar/business-days";
+import { formatDateOnly } from "@/platform/calendar/dates";
 import type { MoneySubscription } from "@/platform/stripe/money-api";
 import type { Action, ActionStatus, Agreement, BillingHealth, Cycle, InvoiceSender, Milestone, NextPayment, PlannerAgreement, VerifiedPayment } from "./types";
 
@@ -230,7 +231,7 @@ export function formatCents(cents: number): string {
 
 /** "Nov 12" for a date. */
 export function shortDay(isoDate: string): string {
-  return new Date(`${isoDate}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  return formatDateOnly(isoDate, { month: "short", day: "numeric" }, isoDate);
 }
 
 /** Where "Open invoice / payment link" goes: the link recorded when sent, else the plan's payment link, else Stripe. */

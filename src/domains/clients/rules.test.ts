@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ageLabel,
   cleanSearch,
+  dateInputValue,
   lastDeployedStamp,
   parseBuildValue,
   parseOptionalDate,
@@ -130,7 +131,9 @@ describe("project edits", () => {
     expect(parseOptionalDate("2026-02-31", "target date")).toMatchObject({ error: expect.stringContaining("real date") });
     expect(parseOptionalDate("2026-12-01", "target date")).toEqual({ value: "2026-12-01" });
     expect(lastDeployedStamp("2026-10-02", "2026-10-02T15:04:00.000Z")).toBe("2026-10-02T15:04:00.000Z");
-    expect(lastDeployedStamp("2026-10-03", "2026-10-02T15:04:00.000Z")).toBe("2026-10-03T00:00:00.000Z");
+    expect(lastDeployedStamp("2026-10-03", "2026-10-02T15:04:00.000Z")).toBe("2026-10-03T12:00:00.000Z");
+    expect(dateInputValue("2026-11-28")).toBe("2026-11-28");
+    expect(dateInputValue("2026-10-11")).toBe("2026-10-11");
     expect(lastDeployedStamp(null, "2026-10-02T15:04:00.000Z")).toBeNull();
   });
   it("requires a launched date for launched / live and none for in progress", () => {
