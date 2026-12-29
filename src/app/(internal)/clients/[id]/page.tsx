@@ -4,15 +4,16 @@ import type { ReactNode } from "react";
 import { requireOwner } from "@/platform/auth/actor";
 import { getClientWorkspace } from "@/domains/clients/service";
 import { ageLabel, formatMoney, monitoredAddress, phoneHref, safeUrl, statusLabel, statusTone } from "@/domains/clients/rules";
-import type { ClientProject, ClientWorkspace } from "@/domains/clients/types";
+import type { ClientWorkspace } from "@/domains/clients/types";
 import { Icon, type IconName } from "@/ui/Icon";
 import { Flag, StatusBadge } from "@/ui/StatusBadge";
-import { ActionTile, EmptyNote, Group, Initials, ListRow, Pill, SectionHead, type KitTone } from "@/ui/kit";
+import { ActionTile, EmptyNote, Group, Initials, ListRow, SectionHead, type KitTone } from "@/ui/kit";
 import { PageTitle } from "@/ui/shell/PageTitle";
 import { ActionForm } from "@/ui/ActionForm";
 import { BTN_SMALL } from "@/ui/forms";
 import { resendInvoiceAction } from "./actions";
 import { ManageTab, WebsitesEditor } from "./manage";
+import { ProjectEditor } from "./ProjectEditor";
 import { getClientBilling } from "@/domains/renewals/service";
 import { BillingSchedule } from "../../_billing/BillingSchedule";
 import { AddRequestLink, ClientRequestTile } from "@/ui/shell/QuickAddButtons";
@@ -78,33 +79,6 @@ function Banner({ tone, icon, children }: { tone: "red" | "amber"; icon: IconNam
     <div role="status" className={`flex items-start gap-2.5 rounded-xl px-3.5 py-3 text-[14px] leading-[1.45] ${tone === "red" ? "bg-red-soft text-red" : "bg-amber-soft text-amber"}`}>
       <Icon name={icon} size={20} />
       <span className="flex-1 text-ink">{children}</span>
-    </div>
-  );
-}
-
-function ProjectCard({ p, now }: { p: ClientProject; now: Date }) {
-  const launched = p.launchedAt !== null;
-  return (
-    <div className="flex flex-col gap-2.5 rounded-[14px] border border-line bg-surface px-4 py-3.5">
-      <div className="flex items-start gap-2">
-        <div className="min-w-0 flex-1">
-          <div className="text-[15px] font-semibold">{p.name ?? "Unnamed project"}</div>
-          <div className="mt-0.5 text-[13px] text-dim">Contract · {statusLabel(p.contractStatus)}</div>
-        </div>
-        <Pill tone={launched ? "green" : p.blockerNote ? "amber" : "blue"}>{launched ? "Launched" : "In progress"}</Pill>
-      </div>
-      <div>
-        <Kv label="Build value">{p.buildValue === null ? "Not recorded" : formatMoney(p.buildValue)}</Kv>
-        <Kv label="Target date">{date(p.targetDate)}</Kv>
-        <Kv label="Launched">{date(p.launchedAt)}</Kv>
-        <Kv label="Last deployed">{p.lastDeployedAt ? `${date(p.lastDeployedAt)} (${ageLabel(p.lastDeployedAt, now)})` : "Not recorded"}</Kv>
-      </div>
-      {p.blockerNote && (
-        <div className="flex gap-1.5 text-[13px] leading-[1.45] text-red">
-          <Icon name="error" size={16} />
-          <span>{p.blockerNote}</span>
-        </div>
-      )}
     </div>
   );
 }
@@ -243,7 +217,7 @@ export default async function ClientWorkspacePage({ params, searchParams }: { pa
             <Group><EmptyNote>No projects for this client.</EmptyNote></Group>
           ) : (
             <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-3">
-              {ws.projects.map((p) => <ProjectCard key={p.id} p={p} now={now} />)}
+              {ws.projects.map((p) => <ProjectEditor key={p.id} clientId={id} project={p} nowIso={now.toISOString()} />)}
             </div>
           ))}
 

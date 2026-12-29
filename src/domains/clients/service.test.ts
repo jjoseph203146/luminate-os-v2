@@ -11,6 +11,10 @@ const mocks = vi.hoisted(() => ({
   deleteWebsite: vi.fn(),
   listProjectUrls: vi.fn(),
   setProjectProductionUrl: vi.fn(),
+  getProjectForChange: vi.fn(),
+  updateProject: vi.fn(),
+  clientExists: vi.fn(),
+  insertNote: vi.fn(),
 }));
 vi.mock("@/platform/audit/audit", () => ({ writeAudit: mocks.writeAudit }));
 vi.mock("@/platform/db/server", () => ({ readDb: async () => ({}), createAdminClient: () => ({}), createUserClient: async () => ({}) }));
@@ -24,9 +28,13 @@ vi.mock("./repo", () => ({
   deleteWebsite: mocks.deleteWebsite,
   listProjectUrls: mocks.listProjectUrls,
   setProjectProductionUrl: mocks.setProjectProductionUrl,
+  getProjectForChange: mocks.getProjectForChange,
+  updateProject: mocks.updateProject,
+  clientExists: mocks.clientExists,
+  insertNote: mocks.insertNote,
 }));
 
-import { addClientWebsite, removeClientWebsite, setClientFlag, setProjectUrl, updateClientDetails, updateClientWebsite } from "./service";
+import { addClientWebsite, removeClientWebsite, setClientFlag, setProjectUrl, updateClientDetails, updateClientWebsite, updateProject } from "./service";
 import { PermissionError, RuleError, ValidationError } from "@/platform/errors";
 import type { Actor } from "@/platform/auth/types";
 
@@ -58,6 +66,32 @@ const client = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 const site = (id: string, url: string, label = "Production") => ({ id, label, url, created_at: "2026-01-01T00:00:00Z" });
+const project = (over: Record<string, unknown> = {}) => ({
+  id: PROJECT,
+  client_id: ID,
+  name: "Acme site",
+  contract_status: "pending",
+  blocker_note: "Waiting on logo",
+  build_value: 5000,
+  target_date: "2026-12-01",
+  launched_at: null,
+  last_deployed_at: null,
+  ...over,
+});
+const projectEdit = (over: Record<string, unknown> = {}) => ({
+  clientId: ID,
+  projectId: PROJECT,
+  name: "Acme site",
+  contractStatus: "pending",
+  status: "in_progress",
+  launchedAt: "",
+  lastDeployedAt: "",
+  targetDate: "2026-12-01",
+  buildValue: "5000",
+  blockerNote: "Waiting on logo",
+  activityNote: "",
+  ...over,
+});
 const details = (over: Record<string, unknown> = {}) => ({
   clientId: ID,
   businessName: "Acme",
@@ -81,6 +115,10 @@ beforeEach(() => {
   mocks.deleteWebsite.mockResolvedValue(true);
   mocks.listProjectUrls.mockResolvedValue([{ id: PROJECT, production_url: null, created_at: "2026-01-01T00:00:00Z" }]);
   mocks.setProjectProductionUrl.mockResolvedValue(true);
+  mocks.getProjectForChange.mockResolvedValue(project());
+  mocks.updateProject.mockResolvedValue(true);
+  mocks.clientExists.mockResolvedValue(true);
+  mocks.insertNote.mockResolvedValue({ id: "55555555-5555-4555-8555-555555555555" });
 });
 
 describe("permissions", () => {
@@ -92,6 +130,7 @@ describe("permissions", () => {
       await expect(updateClientWebsite(actor, { clientId: ID, websiteId: SITE, url: "b.test" })).rejects.toBeInstanceOf(PermissionError);
       await expect(removeClientWebsite(actor, { clientId: ID, websiteId: SITE, confirm: "on" })).rejects.toBeInstanceOf(PermissionError);
       await expect(setProjectUrl(actor, { clientId: ID, projectId: PROJECT, url: "b.test" })).rejects.toBeInstanceOf(PermissionError);
+      await expect(updateProject(actor, projectEdit({ name: "New name" }))).rejects.toBeInstanceOf(PermissionError);
     }
     expect(mocks.getClientForChange).not.toHaveBeenCalled();
     expect(mocks.writeAudit).not.toHaveBeenCalled();
@@ -228,5 +267,53 @@ describe("setProjectUrl", () => {
     await expect(setProjectUrl(owner, { clientId: ID, projectId: SITE, url: "acme.test" })).rejects.toThrow("could not be found");
     await expect(setProjectUrl(owner, { clientId: ID, projectId: PROJECT, url: "http://acme.test" })).rejects.toThrow("https://");
     expect(mocks.setProjectProductionUrl).not.toHaveBeenCalled();
+  });
+});
+
+describe("updateProject", () => {
+  it("saves changed fields, logs activity, and audits without the note text", async () => {
+    const r = await updateProject(owner, projectEdit({ name: "Acme rebuild", contractStatus: "signed", blockerNote: "Need photos", buildValue: "6200.50", targetDate: "2026-11-15" }));
+    expect(r).toEqual({ message: "Project saved.", changed: true });
+    expect(mocks.updateProject).toHaveBeenCalledWith({}, ID, PROJECT, {
+      name: "Acme rebuild",
+      contract_status: "signed",
+      target_date: "2026-11-15",
+      blocker_note: "Need photos",
+      build_value: 6200.5,
+    });
+    expect(mocks.logActivity).toHaveBeenCalledWith({}, ID, "project", PROJECT, "project_updated", { fields: ["name", "contract_status", "target_date", "blocker_note", "build_value"] });
+    expect(mocks.writeAudit).toHaveBeenCalledWith(owner, expect.objectContaining({ action: "project.updated", entityId: PROJECT, clientId: ID }));
+    expect(JSON.stringify(mocks.writeAudit.mock.calls)).not.toContain("Need photos");
+    expect(JSON.stringify(mocks.writeAudit.mock.calls)).not.toContain("Waiting on logo");
+  });
+  it("marks the project launched / live from the launched date and keeps an unchanged deploy timestamp", async () => {
+    mocks.getProjectForChange.mockResolvedValue(project({ last_deployed_at: "2026-10-02T15:04:00.000Z" }));
+    await updateProject(owner, projectEdit({ status: "launched", launchedAt: "2026-10-01", lastDeployedAt: "2026-10-02" }));
+    expect(mocks.updateProject).toHaveBeenCalledWith({}, ID, PROJECT, { launched_at: "2026-10-01" });
+  });
+  it("clears launched_at when status goes back to in progress", async () => {
+    mocks.getProjectForChange.mockResolvedValue(project({ launched_at: "2026-10-01" }));
+    await updateProject(owner, projectEdit({ status: "in_progress", launchedAt: "" }));
+    expect(mocks.updateProject).toHaveBeenCalledWith({}, ID, PROJECT, { launched_at: null });
+  });
+  it("adds a timestamped client note and writes nothing when nothing changed", async () => {
+    expect(await updateProject(owner, projectEdit())).toEqual({ message: "No changes to save.", changed: false });
+    expect(mocks.updateProject).not.toHaveBeenCalled();
+    const noted = await updateProject(owner, projectEdit({ activityNote: "Launch checklist started." }));
+    expect(noted).toEqual({ message: "Note added.", changed: true });
+    expect(mocks.insertNote).toHaveBeenCalledWith({}, ID, "Launch checklist started.");
+    expect(mocks.logActivity).toHaveBeenCalledWith({}, ID, "client_note", "55555555-5555-4555-8555-555555555555", "note_added");
+  });
+  it("refuses a missing project, a negative build value, a bad date, and launched without a date", async () => {
+    mocks.getProjectForChange.mockResolvedValueOnce(null);
+    await expect(updateProject(owner, projectEdit({ name: "Other" }))).rejects.toThrow("could not be found");
+    await expect(updateProject(owner, projectEdit({ buildValue: "-1" }))).rejects.toBeInstanceOf(ValidationError);
+    await expect(updateProject(owner, projectEdit({ targetDate: "2026-02-31" }))).rejects.toBeInstanceOf(ValidationError);
+    await expect(updateProject(owner, projectEdit({ lastDeployedAt: "not-a-date" }))).rejects.toBeInstanceOf(ValidationError);
+    await expect(updateProject(owner, projectEdit({ status: "launched", launchedAt: "" }))).rejects.toBeInstanceOf(ValidationError);
+    await expect(updateProject(owner, projectEdit({ status: "live" }))).rejects.toBeInstanceOf(ValidationError);
+    await expect(updateProject(owner, projectEdit({ contractStatus: "launched" }))).rejects.toBeInstanceOf(ValidationError);
+    await expect(updateProject(owner, projectEdit({ name: " " }))).rejects.toBeInstanceOf(ValidationError);
+    expect(mocks.updateProject).not.toHaveBeenCalled();
   });
 });
