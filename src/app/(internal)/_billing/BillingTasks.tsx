@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { BillingTask, Milestone } from "@/domains/renewals/types";
 import { formatCents, shortDay } from "@/domains/renewals/rules";
+import { formatTimestampDate } from "@/platform/calendar/dates";
 import { ActionForm } from "@/ui/ActionForm";
 import { BTN_SMALL, INPUT, Stack } from "@/ui/forms";
 import type { IconName } from "@/ui/Icon";
@@ -75,7 +76,7 @@ export function BillingTaskRow({ task, showClient = true }: { task: BillingTask;
         <div className="min-w-0 flex-1">
           <div className="text-[15px] font-medium leading-[1.3]">{task.title}</div>
           <div className={`mt-0.5 text-[13px] leading-[1.35] ${task.overdue ? "text-red" : "text-dim"}`}>{sub.join(" · ")}</div>
-          {task.invoiceSentAt && <div className="mt-0.5 text-[12px] text-dim">Invoice marked sent {shortDay(task.invoiceSentAt.slice(0, 10))}. Not paid yet.</div>}
+          {task.invoiceSentAt && <div className="mt-0.5 text-[12px] text-dim">Invoice marked sent {formatTimestampDate(task.invoiceSentAt, { month: "short", day: "numeric" })}. Not paid yet.</div>}
           {sentByStripe && task.milestone !== "send_invoice" && (
             <div className="mt-0.5 text-[12px] text-dim">{task.invoiceSender === "stripe_autopay" ? "Stripe autopay" : "Stripe sends the invoice"}: do not send another one.</div>
           )}

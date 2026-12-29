@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import type { ClientProject, ClientWebsite, ClientWorkspace } from "@/domains/clients/types";
 import type { MonitoredAddress } from "@/domains/clients/rules";
+import { dateInputValue, formatTimestampDate } from "@/platform/calendar/dates";
 import { ActionForm } from "@/ui/ActionForm";
 import { BTN_PRIMARY, BTN_SMALL, INPUT, MONO_INPUT, Stack } from "@/ui/forms";
 import {
@@ -13,7 +14,7 @@ import {
   updateClientWebsiteAction,
 } from "./actions";
 
-const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }) : "");
+const date = (iso: string | null) => formatTimestampDate(iso, undefined, "");
 
 function Panel({ title, note, children }: { title: string; note?: ReactNode; children: ReactNode }) {
   return (
@@ -129,7 +130,7 @@ export function ManageTab({ ws }: { ws: ClientWorkspace }) {
           </Stack>
           <div className="grid grid-cols-2 gap-3">
             <Stack label="Client since">
-              <input name="clientSince" type="date" defaultValue={c.clientSince ?? ""} className={INPUT} />
+              <input name="clientSince" type="date" defaultValue={dateInputValue(c.clientSince)} className={INPUT} />
             </Stack>
             <Stack label="Updates per cycle">
               <input name="revisionsIncluded" type="number" min={0} max={100} step={1} defaultValue={c.revisionsIncluded} required className={INPUT} />

@@ -15,14 +15,13 @@ import {
   PROJECT_NOTE_MAX,
 } from "@/domains/clients/rules";
 import type { ClientProject } from "@/domains/clients/types";
+import { formatDateOnly, formatTimestampDate } from "@/platform/calendar/dates";
 import { Icon } from "@/ui/Icon";
 import { Pill } from "@/ui/kit";
 import { Sheet } from "@/ui/Sheet";
 import { idle } from "@/ui/action-state";
 import { BTN_PRIMARY, BTN_SMALL, INPUT, TEXTAREA, Stack } from "@/ui/forms";
 import { updateProjectAction } from "./actions";
-
-const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }) : "Not recorded");
 
 function Kv({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -83,9 +82,9 @@ export function ProjectEditor({ clientId, project, nowIso }: { clientId: string;
       </div>
       <div>
         <Kv label="Build value">{project.buildValue === null ? "Not recorded" : formatMoney(project.buildValue)}</Kv>
-        <Kv label="Target date">{date(project.targetDate)}</Kv>
-        <Kv label="Launched">{date(project.launchedAt)}</Kv>
-        <Kv label="Last deployed">{project.lastDeployedAt ? `${date(project.lastDeployedAt)} (${ageLabel(project.lastDeployedAt, now)})` : "Not recorded"}</Kv>
+        <Kv label="Target date">{formatDateOnly(project.targetDate)}</Kv>
+        <Kv label="Launched">{formatDateOnly(project.launchedAt)}</Kv>
+        <Kv label="Last deployed">{project.lastDeployedAt ? `${formatTimestampDate(project.lastDeployedAt)} (${ageLabel(project.lastDeployedAt, now)})` : "Not recorded"}</Kv>
       </div>
       {project.blockerNote && (
         <div className="flex gap-1.5 text-[13px] leading-[1.45] text-red">

@@ -7,6 +7,7 @@ import { LEAD_KINDS, LOST_REASONS } from "@/domains/growth/types";
 import { NOT_GIVEN } from "@/domains/growth/intake";
 import { STAGES, type Lead, type Stage } from "@/domains/growth/types";
 import { phoneHref } from "@/domains/clients/rules";
+import { formatDateOnly, formatTimestampDate } from "@/platform/calendar/dates";
 import { ActionForm } from "@/ui/ActionForm";
 import { BTN_PRIMARY, BTN_SMALL, BTN_TEXT_RED, INPUT, MONO_INPUT, Stack, TEXTAREA } from "@/ui/forms";
 import { Icon } from "@/ui/Icon";
@@ -26,9 +27,7 @@ const STAGE_TONE: Record<Stage, KitTone> = { new_lead: "blue", in_discussion: "a
 const STATE_TONE: Record<string, KitTone> = { overdue: "red", today: "amber", upcoming: "blue", none: "gray" };
 
 function dayLabel(iso: string | null): string {
-  if (!iso) return "Not set";
-  const [y, m, d] = iso.split("-").map(Number);
-  return new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1)).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  return formatDateOnly(iso, { month: "short", day: "numeric" }, "Not set");
 }
 
 function leadRow(l: Lead, today: string) {
@@ -263,9 +262,9 @@ export default async function GrowthPage({ searchParams }: { searchParams: Searc
             <Kv label="Campaign">{selected.campaign ?? "Not recorded"}</Kv>
             <Kv label="Next step">{selected.nextStep ?? "Not set"}</Kv>
             <Kv label="Next step date">{dayLabel(selected.nextStepOn ?? null)}</Kv>
-            <Kv label="Last touch">{selected.lastTouchAt ? dayLabel(selected.lastTouchAt.slice(0, 10)) : "Not recorded"}</Kv>
+            <Kv label="Last touch">{selected.lastTouchAt ? formatTimestampDate(selected.lastTouchAt, { month: "short", day: "numeric" }) : "Not recorded"}</Kv>
             <Kv label="Client">{selected.clientId ? <Link href={`/clients/${selected.clientId}`}>Open client</Link> : "Not linked"}</Kv>
-            <Kv label="Added">{dayLabel(selected.createdAt.slice(0, 10))}</Kv>
+            <Kv label="Added">{formatTimestampDate(selected.createdAt, { month: "short", day: "numeric" })}</Kv>
           </KvCard>
           {selected.notes && (
             <>

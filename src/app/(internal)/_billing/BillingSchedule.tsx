@@ -2,6 +2,7 @@
 // tasks, and past renewals with how each was settled.
 import type { ClientBilling, InvoiceSender } from "@/domains/renewals/types";
 import { formatCents, shortDay } from "@/domains/renewals/rules";
+import { formatTimestampDate } from "@/platform/calendar/dates";
 import { ActionForm } from "@/ui/ActionForm";
 import { BTN_PRIMARY, BTN_SMALL, INPUT, Stack } from "@/ui/forms";
 import { EmptyNote, Group, ListRow, SectionHead, type KitTone } from "@/ui/kit";
@@ -147,12 +148,12 @@ export function BillingSchedule({ clientId, billing, archived }: { clientId: str
               const look = CYCLE[c.status] ?? CYCLE.open!;
               const how =
                 c.status === "paid"
-                  ? `paid ${c.paidAt ? shortDay(c.paidAt.slice(0, 10)) : ""} · verified Stripe payment`
+                  ? `paid ${c.paidAt ? formatTimestampDate(c.paidAt, { month: "short", day: "numeric" }) : ""} · verified Stripe payment`
                   : c.status === "paid_manual"
                     ? `recorded ${c.manualAmountCents !== null ? formatCents(c.manualAmountCents) : ""} by ${METHOD[c.manualMethod ?? "other"] ?? "other"}${c.manualNote ? ` · ${c.manualNote}` : ""}`
                     : c.status === "cancelled"
                       ? "cancelled"
-                      : [c.invoiceSentAt ? `invoice sent ${shortDay(c.invoiceSentAt.slice(0, 10))}` : null, c.reminderSentAt ? `reminder sent ${shortDay(c.reminderSentAt.slice(0, 10))}` : null].filter(Boolean).join(" · ") || "not paid yet";
+                      : [c.invoiceSentAt ? `invoice sent ${formatTimestampDate(c.invoiceSentAt, { month: "short", day: "numeric" })}` : null, c.reminderSentAt ? `reminder sent ${formatTimestampDate(c.reminderSentAt, { month: "short", day: "numeric" })}` : null].filter(Boolean).join(" · ") || "not paid yet";
               return (
                 <ListRow
                   key={c.id}

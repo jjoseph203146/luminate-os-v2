@@ -1,5 +1,6 @@
 // Pure rules for the Money page (docs/architecture/06 §6 and §7). No database, no Stripe: easy to test.
 import { addCalendarDays, toLocalDate } from "@/platform/calendar/business-days";
+import { formatDateOnly } from "@/platform/calendar/dates";
 import type { MoneyInvoice, MoneySubscription } from "@/platform/stripe/money-api";
 import type { AttentionItem, MoneyClient, MoneyOverview, StripeState, UpcomingPayment } from "./types";
 
@@ -38,12 +39,12 @@ export function invoiceBucket(days: number): InvoiceBucket {
 
 /** "Fri, Nov 6" for a local date. */
 export function shortDate(isoDate: string): string {
-  return new Date(`${isoDate}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+  return formatDateOnly(isoDate, { weekday: "short", month: "short", day: "numeric" }, isoDate);
 }
 
 /** "Nov 6" for a local date. */
 function monthDay(isoDate: string): string {
-  return new Date(`${isoDate}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  return formatDateOnly(isoDate, { month: "short", day: "numeric" }, isoDate);
 }
 
 /** "January" for when a pause ends. */

@@ -4,6 +4,7 @@ import { getWorkOverview } from "@/domains/work/service";
 import { priorityRank } from "@/domains/work/rules";
 import { SOURCE_LABELS, type REQUEST_SOURCES, type WorkProject, type WorkRequest, type WorkTask } from "@/domains/work/types";
 import { ageLabel, safeUrl, statusLabel } from "@/domains/clients/rules";
+import { formatDateOnly } from "@/platform/calendar/dates";
 import { Icon } from "@/ui/Icon";
 import { EmptyNote, Group, ListRow, Pill, type KitTone } from "@/ui/kit";
 import { Panel } from "@/ui/Panel";
@@ -24,9 +25,7 @@ type SearchParams = Promise<{ view?: string | string[]; request?: string | strin
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 function dueLabel(iso: string | null): string {
-  if (!iso) return "No date";
-  const [y, m, d] = iso.split("-").map(Number);
-  return new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1)).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  return formatDateOnly(iso, { month: "short", day: "numeric" }, "No date");
 }
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const isHigh = (p: string | null) => p === "urgent" || p === "high";

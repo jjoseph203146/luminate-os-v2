@@ -7,6 +7,8 @@ import { idle, type ActionState } from "@/ui/action-state";
 import { Icon } from "@/ui/Icon";
 import { Sheet } from "@/ui/Sheet";
 import { REQUEST_SOURCES, SOURCE_LABELS, type ClientOption } from "@/domains/work/types";
+import { addCalendarDays, toLocalDate } from "@/platform/calendar/business-days";
+import { DISPLAY_TIME_ZONE, formatDateOnly } from "@/platform/calendar/dates";
 
 export type QuickAddMode = "request" | "task";
 
@@ -124,26 +126,16 @@ function Segment<T extends string>({ options, value, onChange }: { options: read
   );
 }
 
-function localIso(d: Date): string {
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${d.getFullYear()}-${m}-${day}`;
-}
-
-/** Due-date choices, worked out in the browser so "Today" is the owner's today. */
+/** Due-date choices on the America/New_York calendar, so "Today" is the owner's today. */
 function dueChoices(): { key: string; text: string; iso: string }[] {
-  const base = new Date();
-  const plus = (n: number) => {
-    const d = new Date(base);
-    d.setDate(d.getDate() + n);
-    return d;
-  };
+  const today = toLocalDate(new Date(), DISPLAY_TIME_ZONE);
+  const plus = (n: number) => addCalendarDays(today, n);
   const third = plus(2);
   return [
-    { key: "today", text: "Today", iso: localIso(plus(0)) },
-    { key: "tomorrow", text: "Tomorrow", iso: localIso(plus(1)) },
-    { key: "third", text: third.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }), iso: localIso(third) },
-    { key: "week", text: "Next week", iso: localIso(plus(7)) },
+    { key: "today", text: "Today", iso: today },
+    { key: "tomorrow", text: "Tomorrow", iso: plus(1) },
+    { key: "third", text: formatDateOnly(third, { weekday: "short", month: "short", day: "numeric" }, third), iso: third },
+    { key: "week", text: "Next week", iso: plus(7) },
     { key: "none", text: "No date", iso: "" },
   ];
 }

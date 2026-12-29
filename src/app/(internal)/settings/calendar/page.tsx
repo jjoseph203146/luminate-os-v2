@@ -4,13 +4,13 @@ import { BTN_PRIMARY, BTN_SMALL, Card, Heading, INPUT, MONO_INPUT, Stack, Switch
 import { requireOwner } from "@/platform/auth/actor";
 import { getCalendar } from "@/domains/admin/service";
 import { WEEKDAY_NAMES } from "@/domains/admin/rules";
+import { formatDateOnly } from "@/platform/calendar/dates";
 import { addHolidayAction, removeHolidayAction, saveCalendarAction } from "../actions";
 
 export const metadata = { title: "Business calendar" };
 
 function dayLabel(iso: string): string {
-  const [y, m, d] = iso.split("-").map(Number);
-  return new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1)).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  return formatDateOnly(iso, { month: "short", day: "numeric", year: "numeric" }, iso);
 }
 
 export default async function CalendarPage() {

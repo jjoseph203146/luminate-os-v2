@@ -1,5 +1,6 @@
 // Pure rules for the clients domain (no database, easy to test).
 import { isValidIsoDate } from "@/platform/calendar/business-days";
+import { calendarDate, dateInputValue as calendarDateInputValue, timestampOnCalendarDay } from "@/platform/calendar/dates";
 import type { MonitorState, MonitorSummary } from "./types";
 
 /** Monitoring older than this is "stale", never healthy. The old app's check cadence is unverified, so this is deliberately generous. */
@@ -268,23 +269,20 @@ export function projectContractLabel(status: string): string {
   return (PROJECT_CONTRACT_STATUSES as readonly string[]).includes(status) ? labels[status as ProjectContractStatus] : status.replace(/_/g, " ");
 }
 
-/** Date inputs need YYYY-MM-DD. Timestamps keep only the calendar day. */
+/** Date inputs need YYYY-MM-DD. Timestamps use the America/New_York calendar day. */
 export function dateInputValue(iso: string | null | undefined): string {
-  if (!iso) return "";
-  const day = iso.slice(0, 10);
-  return isValidIsoDate(day) ? day : "";
+  return calendarDateInputValue(iso);
 }
 
 export function lastDeployedDate(iso: string | null): string | null {
-  const day = dateInputValue(iso);
-  return day || null;
+  return calendarDate(iso);
 }
 
-/** Keep the original timestamp when the calendar day did not change. */
+/** Keep the original timestamp when the New York calendar day did not change. */
 export function lastDeployedStamp(date: string | null, previous: string | null): string | null {
   if (date === null) return null;
   if (previous && lastDeployedDate(previous) === date) return previous;
-  return `${date}T00:00:00.000Z`;
+  return timestampOnCalendarDay(date);
 }
 
 export function parseOptionalDate(raw: string, label: string): { value: string | null } | { error: string } {

@@ -1,5 +1,6 @@
 // Pure outreach metrics. One implementation, shared by every sub-tab. No database.
 import { addBusinessDays, addCalendarDays, dayOfWeek, type CalendarConfig } from "@/platform/calendar/business-days";
+import { formatDateOnly } from "@/platform/calendar/dates";
 import { MONTHLY_GOAL_CENTS } from "@/domains/money/rules";
 import {
   BLOCK_CHANNEL,
@@ -621,10 +622,7 @@ function hitSet(touches: readonly OutreachTouch[], tallies: readonly OutreachTal
 
 function periodLabel(start: string | null, end: string, range: OutreachRange): string {
   if (range === "all" || !start) return "All time";
-  const short = (iso: string) => {
-    const [y, m, d] = iso.split("-").map(Number);
-    return new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1)).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-  };
+  const short = (iso: string) => formatDateOnly(iso, { month: "short", day: "numeric" }, iso);
   return `${short(start)}–${short(end)}`;
 }
 

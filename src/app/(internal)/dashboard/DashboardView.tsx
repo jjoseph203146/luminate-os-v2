@@ -2,13 +2,13 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { STAGE_LABEL } from "@/domains/growth/rules";
 import { formatMoney } from "@/domains/clients/rules";
+import { formatDateOnly } from "@/platform/calendar/dates";
 import type { LeadLine, OwnerDashboard } from "@/domains/dashboard/types";
 import { EmptyNote, Group, ListRow, SectionHead, type KitTone } from "@/ui/kit";
 import { PageTitle } from "@/ui/shell/PageTitle";
 
 function shortDay(iso: string): string {
-  const [y, m, d] = iso.split("-").map(Number);
-  return new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1)).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  return formatDateOnly(iso, { month: "short", day: "numeric" }, iso);
 }
 
 function asOf(iso: string, timeZone: string): string {

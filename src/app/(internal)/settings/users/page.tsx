@@ -3,6 +3,7 @@ import { BTN_PRIMARY, BTN_SMALL, Card, Heading, INPUT } from "@/ui/forms";
 import { Pill } from "@/ui/kit";
 import { requireOwner } from "@/platform/auth/actor";
 import { listUsers } from "@/domains/admin/service";
+import { formatTimestampDate } from "@/platform/calendar/dates";
 import { disableUserAction, enableUserAction, inviteOwnerAction } from "../actions";
 
 export const metadata = { title: "Users" };
@@ -23,7 +24,7 @@ export default async function UsersPage() {
                 {u.email}
                 {u.isSelf ? " (you)" : ""}
               </div>
-              <div className="mt-0.5 truncate text-[13px] text-dim">Last sign-in · {u.lastSignInAt ? new Date(u.lastSignInAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "Never"}</div>
+              <div className="mt-0.5 truncate text-[13px] text-dim">Last sign-in · {u.lastSignInAt ? formatTimestampDate(u.lastSignInAt) : "Never"}</div>
             </div>
             <Pill tone={u.role === "admin" ? "blue" : "gray"}>{u.role === "admin" ? "Owner" : (u.role ?? "No access")}</Pill>
             {!u.active && <Pill tone="red">Disabled</Pill>}
